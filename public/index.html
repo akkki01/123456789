@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ICT Silver Bullet · XAUUSD Live</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;--panel:#111118;--border:#1a1a2e;
+  --green:#00ff9d;--red:#ff4d6d;--yellow:#ffd166;
+  --blue:#818cf8;--orange:#f97316;--text:#e0e0f0;--muted:#666680;--dim:#2a2a3a;
+}
+html,body{min-height:100vh;background:var(--bg);color:var(--text);
+  font-family:'Share Tech Mono',monospace;
+  background-image:radial-gradient(ellipse at 15% 5%,#00ff9d07 0%,transparent 45%),
+                   radial-gradient(ellipse at 85% 85%,#ff4d6d05 0%,transparent 45%);
+}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+
+#app{max-width:520px;margin:0 auto;padding:20px 14px 60px}
+
+/* HEADER */
+.hdr{text-align:center;margin-bottom:16px}
+.hdr-eye{font-size:8px;color:rgba(0,255,157,.45);letter-spacing:5px;margin-bottom:6px}
+.hdr-h1{font-family:'Orbitron',monospace;font-weight:900;font-size:20px;color:var(--text);letter-spacing:1px;line-height:1.15}
+.hdr-h1 span{color:var(--yellow);font-size:30px;letter-spacing:3px}
+.hdr-sub{font-size:8px;color:var(--muted);letter-spacing:2px;margin-top:6px}
+
+/* WS BAR */
+.ws-bar{display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:8px;color:var(--muted);letter-spacing:1.5px;margin-bottom:12px}
+.ws-dot{width:6px;height:6px;border-radius:50%;background:var(--dim)}
+.ws-dot.ok{background:var(--green);animation:blink 1.5s ease infinite}
+.ws-dot.err{background:var(--red)}
+
+/* API KEY WARNING */
+#api-warn{display:none;background:#1a0f00;border:1px solid var(--orange);
+  border-left:3px solid var(--orange);border-radius:8px;padding:14px 16px;
+  margin-bottom:14px;font-size:9px;line-height:1.8;letter-spacing:.5px}
+#api-warn a{color:var(--orange);text-decoration:underline}
+#api-warn .warn-title{color:var(--orange);font-size:11px;letter-spacing:2px;margin-bottom:8px}
+
+/* GOLD TICKER */
+.ticker{background:var(--panel);border:1px solid rgba(255,209,102,.25);
+  border-left:3px solid var(--yellow);border-radius:10px;
+  padding:14px 18px;margin-bottom:14px;position:relative;overflow:hidden}
+.ticker-glow{position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,209,102,.7),transparent)}
+.ticker-eye{font-size:8px;color:var(--muted);letter-spacing:2.5px;margin-bottom:6px}
+.ticker-row{display:flex;align-items:center;justify-content:space-between}
+.ticker-price{font-family:'Orbitron',monospace;font-weight:900;
+  font-size:38px;color:var(--yellow);letter-spacing:-1px;line-height:1}
+.ticker-change{font-size:12px;letter-spacing:1px;margin-left:10px}
+.ticker-right{text-align:right}
+.ticker-updated{font-size:8px;color:var(--muted);letter-spacing:1px;margin-bottom:5px}
+.ticker-bias{font-size:9px;border-radius:4px;padding:3px 10px;
+  letter-spacing:1px;display:inline-block;margin-bottom:4px}
+.ticker-hl{font-size:8px;color:var(--muted);letter-spacing:.5px}
+.ticker-src{font-size:7px;color:rgba(102,102,128,.4);letter-spacing:1px;margin-top:8px}
+
+/* OHLC strip */
+.ohlc{display:flex;gap:8px;margin-top:8px}
+.ohlc-box{flex:1;background:rgba(255,255,255,.03);border:1px solid var(--border);
+  border-radius:5px;padding:5px 8px;text-align:center}
+.ohlc-lbl{font-size:7px;color:var(--muted);letter-spacing:1.5px;margin-bottom:2px}
+.ohlc-val{font-family:'Orbitron',monospace;font-size:11px;font-weight:700}
+
+/* PANEL */
+.panel{background:var(--panel);border:1px solid var(--border);
+  border-radius:10px;padding:14px 16px;margin-bottom:14px;
+  position:relative;overflow:hidden}
+.panel-lbl{font-size:9px;letter-spacing:2px;margin-bottom:12px}
+
+/* SIGNAL CHAIN */
+.chain{display:flex;align-items:flex-start;background:#0d0d16;
+  border-radius:8px;border:1px solid var(--border);padding:12px 8px}
+.cs{display:flex;align-items:flex-start;flex:1}
+.csi{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.cc{width:30px;height:30px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;border:2px solid var(--dim);background:#0d0d16;
+  transition:all .4s;color:var(--muted)}
+.cc.done{border-color:var(--sc,var(--green));background:rgba(0,255,157,.08);
+  color:var(--sc,var(--green));box-shadow:0 0 12px var(--sc,var(--green))55}
+.cl{font-size:7.5px;letter-spacing:.8px;color:var(--muted);transition:color .4s}
+.cl.done{color:var(--sc,var(--green));font-weight:700}
+.csub{font-size:7px;color:var(--muted);text-align:center;line-height:1.2;max-width:44px}
+.ca{padding-top:10px;flex-shrink:0;width:10px;display:flex;
+  justify-content:center;font-size:10px;color:var(--dim);font-family:monospace;transition:color .4s}
+.ca.done{color:var(--green)}
+
+/* TRACKER */
+#t-status{font-size:9px;color:var(--muted);letter-spacing:1px;text-align:center;margin:10px 0 12px}
+.t-ctrl{display:flex;gap:8px;margin-bottom:10px}
+.t-bias{flex:1;padding:8px 0;border-radius:6px;cursor:pointer;
+  font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;
+  border:1px solid;transition:all .2s}
+.t-fvg{flex:1;background:rgba(129,140,248,.06);border:1px solid rgba(129,140,248,.3);
+  border-radius:6px;padding:6px 10px}
+.t-fvg label{font-size:7.5px;color:var(--muted);letter-spacing:1px;display:block;margin-bottom:2px}
+.t-fvg input,.t-fvg select{width:100%;background:transparent;border:none;outline:none;
+  color:var(--blue);font-family:'Orbitron',monospace;font-size:13px;font-weight:700}
+.t-btns{display:flex;gap:8px}
+#btn-adv{flex:1;padding:10px 0;
+  background:linear-gradient(135deg,rgba(0,255,157,.12),rgba(0,255,157,.04));
+  border:1px solid rgba(0,255,157,.4);border-radius:7px;color:var(--green);
+  font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;
+  cursor:pointer;transition:all .2s}
+#btn-adv:hover{background:rgba(0,255,157,.2)}
+#btn-rst{padding:10px 14px;background:transparent;border:1px solid var(--border);
+  border-radius:7px;color:var(--muted);font-family:'Share Tech Mono',monospace;
+  font-size:9px;letter-spacing:1px;cursor:pointer;display:none}
+
+/* MANUAL */
+.m-type{display:flex;gap:6px;margin-bottom:8px}
+.m-btn{flex:1;padding:7px 0;border-radius:6px;cursor:pointer;
+  font-family:'Share Tech Mono',monospace;font-size:9px;
+  letter-spacing:2px;border:1px solid var(--border);
+  background:transparent;color:var(--muted);transition:all .2s}
+.price-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.pi{border-radius:7px;padding:8px 10px}
+.pi label{font-size:7.5px;color:var(--muted);letter-spacing:1.5px;display:block;margin-bottom:4px}
+.pi input{width:100%;background:transparent;border:none;outline:none;
+  font-family:'Orbitron',monospace;font-size:16px;font-weight:700}
+#btn-add{width:100%;padding:10px;border-radius:7px;cursor:pointer;
+  font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;
+  transition:all .2s}
+
+/* FILTERS */
+.flt-row{display:flex;gap:6px;margin-bottom:14px}
+.flt-btn{flex:1;padding:8px 0;background:transparent;
+  border:1px solid var(--border);border-radius:6px;color:var(--muted);
+  font-family:'Share Tech Mono',monospace;font-size:8.5px;
+  letter-spacing:1.5px;cursor:pointer;transition:all .2s}
+#btn-clr{padding:8px 12px;background:transparent;border:1px solid var(--border);
+  border-radius:6px;color:var(--muted);font-family:'Share Tech Mono',monospace;
+  font-size:8.5px;letter-spacing:1px;cursor:pointer;transition:all .2s}
+#btn-clr:hover{border-color:rgba(255,77,109,.5);color:var(--red)}
+
+/* ALERT CARD */
+.card{background:var(--panel);border-radius:10px;margin-bottom:12px;
+  overflow:hidden;position:relative;
+  border:1px solid rgba(0,255,157,.15);border-left:3px solid var(--green);
+  box-shadow:0 4px 24px rgba(0,0,0,.3);animation:slideIn .4s ease}
+.card.SHORT{border-color:rgba(255,77,109,.15);border-left-color:var(--red)}
+.card-glow{position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(0,255,157,.65),transparent)}
+.card.SHORT .card-glow{background:linear-gradient(90deg,transparent,rgba(255,77,109,.65),transparent)}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0}
+.card-title{display:flex;align-items:center;gap:8px}
+.card-type{font-family:'Orbitron',monospace;font-weight:900;font-size:18px;
+  color:var(--green);letter-spacing:1px}
+.card.SHORT .card-type{color:var(--red)}
+.card-sym{font-size:10px;color:var(--yellow);letter-spacing:2px;
+  background:rgba(255,209,102,.1);border:1px solid rgba(255,209,102,.28);
+  border-radius:3px;padding:2px 8px}
+.badge{font-size:8px;border-radius:3px;padding:2px 7px;
+  font-family:'Share Tech Mono',monospace;letter-spacing:1.5px;
+  display:inline-flex;align-items:center;gap:4px}
+.b-live{color:var(--yellow);border:1px solid rgba(255,209,102,.4);background:rgba(255,209,102,.12)}
+.b-tp{color:var(--green);border:1px solid rgba(0,255,157,.4);background:rgba(0,255,157,.12)}
+.b-sl{color:var(--red);border:1px solid rgba(255,77,109,.4);background:rgba(255,77,109,.12)}
+.b-tv{color:var(--blue);border:1px solid rgba(129,140,248,.4);background:rgba(129,140,248,.12);font-size:7px}
+.ldot{width:5px;height:5px;border-radius:50%;background:var(--yellow);animation:blink 1.2s ease infinite}
+.card-meta{text-align:right}
+.card-htf{font-size:8.5px;letter-spacing:1px;margin-bottom:2px}
+.card-time{font-size:8px;color:var(--muted);letter-spacing:1px}
+
+/* chain in card */
+.card-chain{padding:10px 14px 0}
+.chain-lbl{font-size:7.5px;color:var(--muted);letter-spacing:2px;margin-bottom:6px}
+
+/* price levels */
+.plvl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px 14px}
+.pb{border-radius:8px;padding:12px 8px;text-align:center}
+.pb-lbl{font-size:7.5px;color:var(--muted);letter-spacing:1.5px;margin-bottom:6px}
+.pb-val{font-family:'Orbitron',monospace;font-weight:700;font-size:22px;line-height:1;letter-spacing:-.5px}
+.pb-sub{font-size:8.5px;margin-top:4px}
+
+/* card footer */
+.cftr{display:flex;align-items:center;gap:10px;padding:0 14px 14px;flex-wrap:wrap}
+.rr-lbl{font-size:8.5px;color:var(--muted);letter-spacing:1px;white-space:nowrap}
+.rr-track{flex:1;height:4px;background:#0d0d16;border-radius:99px;overflow:hidden}
+.rr-fill{height:100%;border-radius:99px}
+.rr-val{font-family:'Orbitron',monospace;font-weight:700;font-size:14px;white-space:nowrap}
+.pnl-chip{font-size:9px;border-radius:4px;padding:3px 9px;letter-spacing:1px;transition:all .3s}
+.btn-dis{background:none;border:1px solid var(--border);border-radius:5px;
+  color:var(--muted);font-size:10px;padding:4px 10px;cursor:pointer;
+  font-family:'Share Tech Mono',monospace;letter-spacing:1px;transition:all .2s}
+.btn-dis:hover{border-color:rgba(255,77,109,.6);color:var(--red)}
+
+/* empty */
+#empty{text-align:center;padding:48px 0;display:none}
+#empty .ei{font-size:32px;margin-bottom:12px;color:var(--dim)}
+#empty p{font-size:9px;color:var(--dim);letter-spacing:2px}
+
+/* footer */
+.foot{text-align:center;margin-top:28px}
+.foot .f1{font-size:7px;color:var(--dim);letter-spacing:2px;margin-bottom:2px}
+.foot .f2{font-size:7px;color:rgba(102,102,128,.4);letter-spacing:1.5px}
+
+@keyframes blink  {0%,100%{opacity:1}50%{opacity:.2}}
+@keyframes slideIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes scan   {0%{left:-100%}100%{left:100%}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div class="hdr">
+  <div class="hdr-eye">ICT METHODOLOGY · INNER CIRCLE TRADER</div>
+  <h1 class="hdr-h1">Silver Bullet<br/><span>XAUUSD</span></h1>
+  <div class="hdr-sub">LONDON 03:00–04:00 UTC &nbsp;·&nbsp; NY AM 10:00–11:00 UTC</div>
+</div>
+
+<div class="ws-bar">
+  <div class="ws-dot" id="wsdot"></div>
+  <span id="wstext">Connecting…</span>
+</div>
+
+<!-- API KEY WARNING -->
+<div id="api-warn">
+  <div class="warn-title">⚠️ LIVE PRICE NOT ACTIVE</div>
+  You need a free Twelve Data API key to get real XAU/USD price.<br/>
+  1. Go to <a href="https://twelvedata.com/register" target="_blank">twelvedata.com/register</a> — sign up FREE (no card)<br/>
+  2. Copy your API key<br/>
+  3. Open <strong>server.js</strong> in VS Code<br/>
+  4. Replace <strong>YOUR_API_KEY_HERE</strong> with your key<br/>
+  5. Save → restart terminal → <strong>npm start</strong>
+</div>
+
+<!-- GOLD TICKER -->
+<div class="ticker">
+  <div class="ticker-glow"></div>
+  <div class="ticker-eye">XAU / USD &nbsp;·&nbsp; SPOT GOLD &nbsp;·&nbsp; LIVE</div>
+  <div class="ticker-row">
+    <div>
+      <div style="display:flex;align-items:baseline;gap:10px">
+        <span class="ticker-price" id="g-price">—</span>
+        <span class="ticker-change" id="g-change"></span>
+      </div>
+    </div>
+    <div class="ticker-right">
+      <div class="ticker-updated" id="g-updated">⟳ Waiting…</div>
+      <div class="ticker-bias" id="g-bias">— —</div>
+      <div class="ticker-hl" id="g-hl"></div>
+    </div>
+  </div>
+  <div class="ohlc" id="ohlc-row" style="display:none">
+    <div class="ohlc-box"><div class="ohlc-lbl">OPEN</div><div class="ohlc-val" id="o-open" style="color:var(--yellow)">—</div></div>
+    <div class="ohlc-box"><div class="ohlc-lbl">HIGH</div><div class="ohlc-val" id="o-high" style="color:var(--green)">—</div></div>
+    <div class="ohlc-box"><div class="ohlc-lbl">LOW</div><div class="ohlc-val" id="o-low" style="color:var(--red)">—</div></div>
+    <div class="ohlc-box"><div class="ohlc-lbl">SESSION</div><div class="ohlc-val" id="o-ses" style="color:var(--blue);font-size:9px">—</div></div>
+  </div>
+  <div class="ticker-src">SOURCE: TWELVE DATA API · AUTO-REFRESH 15s</div>
+</div>
+
+<!-- SETUP TRACKER -->
+<div class="panel" id="tracker">
+  <div class="panel-lbl" style="color:var(--green)">◉ LIVE SETUP TRACKER</div>
+  <div id="t-chain"></div>
+  <div id="t-status">Watching for liquidity sweep…</div>
+  <div class="t-ctrl">
+    <button class="t-bias" id="btn-bias">▲ BULL BIAS</button>
+    <div class="t-fvg">
+      <label>FVG PIPS</label>
+      <input type="number" id="fvg-pip" value="24" min="8" max="80"/>
+    </div>
+    <div class="t-fvg">
+      <label>SESSION</label>
+      <select id="t-ses">
+        <option value="NY AM">NY AM</option>
+        <option value="London">London</option>
+      </select>
+    </div>
+  </div>
+  <div class="t-btns">
+    <button id="btn-adv">ADVANCE STEP →</button>
+    <button id="btn-rst">RESET</button>
+  </div>
+</div>
+
+<!-- MANUAL ENTRY -->
+<div class="panel">
+  <div class="panel-lbl" style="color:var(--blue)">✦ MANUAL ALERT ENTRY</div>
+  <div class="m-type">
+    <button class="m-btn" id="mb-long"  onclick="setMType('LONG')">🟢 LONG</button>
+    <button class="m-btn" id="mb-short" onclick="setMType('SHORT')">🔴 SHORT</button>
+  </div>
+  <div class="price-grid">
+    <div class="pi" style="background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.22)">
+      <label style="color:var(--muted)">ENTRY</label>
+      <input type="number" id="m-entry" placeholder="2318.50" style="color:var(--yellow)"/>
+    </div>
+    <div class="pi" style="background:rgba(255,77,109,.08);border:1px solid rgba(255,77,109,.22)">
+      <label style="color:var(--muted)">STOP LOSS</label>
+      <input type="number" id="m-sl" placeholder="2311.20" style="color:var(--red)"/>
+    </div>
+    <div class="pi" style="background:rgba(0,255,157,.08);border:1px solid rgba(0,255,157,.22)">
+      <label style="color:var(--muted)">TAKE PROFIT</label>
+      <input type="number" id="m-tp" placeholder="2336.75" style="color:var(--green)"/>
+    </div>
+  </div>
+  <button id="btn-add">+ ADD ALERT</button>
+</div>
+
+<!-- FILTERS -->
+<div class="flt-row">
+  <button class="flt-btn" data-f="ALL"   onclick="setFilter('ALL')">ALL</button>
+  <button class="flt-btn" data-f="LONG"  onclick="setFilter('LONG')">LONG</button>
+  <button class="flt-btn" data-f="SHORT" onclick="setFilter('SHORT')">SHORT</button>
+  <button class="flt-btn" data-f="LIVE"  onclick="setFilter('LIVE')">LIVE</button>
+  <button id="btn-clr">CLR</button>
+</div>
+
+<!-- ALERTS -->
+<div id="alerts-list"></div>
+<div id="empty">
+  <div class="ei">◎</div>
+  <p>NO ALERTS · WAITING FOR SETUP</p>
+</div>
+
+<!-- FOOTER -->
+<div class="foot">
+  <div class="f1">ICT SILVER BULLET v2.0 · XAUUSD ONLY · LIVE NODE.JS APP</div>
+  <div class="f2">SWEEP → MSS → FVG → RETEST → SIGNAL</div>
+</div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────
+let alerts = [], gold = {}, mType = "LONG", filter = "ALL";
+let tStep = 0, tBias = "BULL";
+let ws;
+
+const STEP_TEXT = [
+  "Watching for liquidity sweep…",
+  "⚡ Sweep confirmed — waiting MSS break…",
+  "↕ MSS confirmed — scanning for FVG…",
+  "▣ FVG found — waiting retest candle…",
+  "🎯 SIGNAL FIRED — alert created!",
+];
+
+// ── WEBSOCKET ──────────────────────────────────────────────────
+function connectWS() {
+  ws = new WebSocket(`ws://${location.host}`);
+  ws.onopen = () => {
+    setDot("ok", "Live · Server connected");
+  };
+  ws.onclose = () => {
+    setDot("err", "Disconnected — reconnecting…");
+    setTimeout(connectWS, 3000);
+  };
+  ws.onmessage = e => {
+    const { type, payload } = JSON.parse(e.data);
+    if (type === "INIT") {
+      alerts = payload.alerts || [];
+      if (payload.gold?.price) updateGold(payload.gold);
+      if (!payload.apiKeySet) document.getElementById("api-warn").style.display = "block";
+      renderAlerts();
+    }
+    if (type === "GOLD_PRICE")  { updateGold(payload); }
+    if (type === "PRICE_TICK")  { updateLivePnl(payload.price); }
+    if (type === "NEW_ALERT")   { alerts.unshift(payload); renderAlerts(); }
+    if (type === "UPDATE_ALERT"){ const i=alerts.findIndex(a=>a.id===payload.id); if(i>=0)alerts[i]=payload; renderAlerts(); }
+    if (type === "DELETE_ALERT"){ alerts=alerts.filter(a=>a.id!==payload.id); renderAlerts(); }
+    if (type === "CLEAR_ALERTS"){ alerts=[]; renderAlerts(); }
+  };
+}
+function setDot(state, text) {
+  document.getElementById("wsdot").className = "ws-dot " + state;
+  document.getElementById("wstext").textContent = text;
+}
+
+// ── UPDATE GOLD UI ─────────────────────────────────────────────
+function updateGold(d) {
+  gold = { ...gold, ...d };
+  if (!d.price) return;
+
+  const up  = (d.change || 0) >= 0;
+  const col = up ? "var(--green)" : "var(--red)";
+
+  document.getElementById("g-price").textContent = d.price.toFixed(2);
+
+  const ch = document.getElementById("g-change");
+  if (d.change !== undefined) {
+    ch.textContent = `${up?"+":""}${d.change.toFixed(2)} (${up?"+":""}${d.changePct}%)`;
+    ch.style.color = col;
+  }
+
+  const bias = d.bias || "NEUTRAL";
+  const biasEl = document.getElementById("g-bias");
+  biasEl.textContent = bias === "BULL" ? "▲ BULL" : bias === "BEAR" ? "▼ BEAR" : "─ NEUTRAL";
+  biasEl.style.color = bias === "BULL" ? "var(--green)" : bias === "BEAR" ? "var(--red)" : "var(--muted)";
+  biasEl.style.cssText += `;border:1px solid ${bias==="BULL"?"rgba(0,255,157,.3)":bias==="BEAR"?"rgba(255,77,109,.3)":"rgba(102,102,128,.3)"};
+    background:${bias==="BULL"?"rgba(0,255,157,.1)":bias==="BEAR"?"rgba(255,77,109,.1)":"transparent"};
+    border-radius:4px;padding:3px 10px;font-size:10px;display:inline-block;letter-spacing:1px`;
+
+  document.getElementById("g-updated").textContent = `⊙ ${d.updatedAt || "—"}`;
+
+  if (d.high && d.low) {
+    document.getElementById("g-hl").textContent = `H: ${d.high.toFixed(2)}  L: ${d.low.toFixed(2)}`;
+  }
+  if (d.open) {
+    document.getElementById("ohlc-row").style.display = "flex";
+    document.getElementById("o-open").textContent = d.open.toFixed(2);
+    document.getElementById("o-high").textContent = (d.high||d.price).toFixed(2);
+    document.getElementById("o-low").textContent  = (d.low||d.price).toFixed(2);
+  }
+
+  // session
+  const ses = getSession();
+  document.getElementById("o-ses").textContent = ses;
+}
+
+function getSession() {
+  const t = new Date().getUTCHours()*60+new Date().getUTCMinutes();
+  if(t>=180&&t<240) return "LONDON";
+  if(t>=600&&t<660) return "NY AM";
+  return "OFF-HRS";
+}
+
+// ── LIVE P&L UPDATE ────────────────────────────────────────────
+function updateLivePnl(price) {
+  alerts.forEach(a => {
+    if (a.status !== "active") return;
+    const chip = document.getElementById(`pnl-${a.id}`);
+    if (!chip) return;
+    const raw = a.type==="LONG" ? price-a.entry : a.entry-price;
+    const pos = raw >= 0;
+    chip.textContent = `${pos?"+":""}${raw.toFixed(1)} pips`;
+    chip.style.color  = pos ? "var(--green)" : "var(--red)";
+    chip.style.background = pos ? "rgba(0,255,157,.12)" : "rgba(255,77,109,.12)";
+    chip.style.border = `1px solid ${pos?"rgba(0,255,157,.3)":"rgba(255,77,109,.3)"}`;
+  });
+}
+
+// ── CHAIN HTML ─────────────────────────────────────────────────
+function chainHTML(sweep, mss, fvg, retest, signal, ac) {
+  const hex = ac || "#00ff9d";
+  const steps = [
+    { icon:"⚡", lbl:"SWEEP",  sub:sweep||"",          done:!!sweep  },
+    { icon:"↕",  lbl:"MSS",    sub:mss?"Break":"",     done:!!mss    },
+    { icon:"▣",  lbl:"FVG",    sub:fvg?fvg+"pip":"",   done:!!fvg    },
+    { icon:"◎",  lbl:"RETEST", sub:retest?"Candle":"", done:!!retest },
+    { icon:"🎯", lbl:"SIGNAL", sub:signal||"",         done:!!signal },
+  ];
+  return `<div class="chain">`+steps.map((s,i)=>{
+    const c = s.done ? hex : "var(--dim)";
+    return `<div class="cs"><div class="csi">
+      <div class="cc ${s.done?"done":""}" style="${s.done?`--sc:${c};border-color:${c};color:${c};background:${c}18;box-shadow:0 0 12px ${c}55`:""}">${s.icon}</div>
+      <div class="cl ${s.done?"done":""}" style="${s.done?`color:${c}`:"}"}">${s.lbl}</div>
+      ${s.sub?`<div class="csub" style="color:${c}90">${s.sub}</div>`:""}
+    </div>${i<4?`<div class="ca ${s.done&&steps[i+1].done?"done":""}" style="${s.done&&steps[i+1].done?`color:${hex}`:""}"">›</div>`:""}</div>`;
+  }).join("")+`</div>`;
+}
+
+// ── ALERT CARD HTML ────────────────────────────────────────────
+function cardHTML(a) {
+  const isL = a.type==="LONG";
+  const ac  = isL ? "#00ff9d" : "#ff4d6d";
+  const acV = isL ? "var(--green)" : "var(--red)";
+
+  // live P&L chip
+  let pnlChip = "";
+  if (a.status==="active") {
+    const p = gold.price;
+    const raw = p ? (isL ? p-a.entry : a.entry-p) : null;
+    if (raw !== null) {
+      const pos = raw>=0;
+      pnlChip = `<span class="pnl-chip" id="pnl-${a.id}"
+        style="color:${pos?"var(--green)":"var(--red)"};
+               background:${pos?"rgba(0,255,157,.12)":"rgba(255,77,109,.12)"};
+               border:1px solid ${pos?"rgba(0,255,157,.3)":"rgba(255,77,109,.3)"}"
+      >${pos?"+":""}${raw.toFixed(1)} pips</span>`;
+    }
+  }
+
+  let badge = "";
+  if (a.status==="active") badge=`<span class="badge b-live"><span class="ldot"></span>LIVE</span>`;
+  else if(a.status==="tp_hit") badge=`<span class="badge b-tp">TP HIT ✓</span>`;
+  else if(a.status==="sl_hit") badge=`<span class="badge b-sl">SL HIT ✗</span>`;
+
+  const tvTag = a.source==="tradingview"
+    ? `<span class="badge b-tv">📡 TV</span>` : "";
+
+  const htfC = a.htf.includes("BULL")?"var(--green)":a.htf.includes("BEAR")?"var(--red)":"var(--muted)";
+  const htfI = a.htf.includes("BULL")?"▲":a.htf.includes("BEAR")?"▼":"─";
+
+  return `
+  <div class="card ${a.type}" id="card-${a.id}">
+    <div class="card-glow"></div>
+    <div class="card-hdr">
+      <div class="card-title">
+        <span class="card-type">${isL?"🟢":"🔴"} ${a.type}</span>
+        <span class="card-sym">XAUUSD</span>
+        ${badge}${tvTag}
+      </div>
+      <div class="card-meta">
+        <div class="card-htf" style="color:${htfC}">${htfI} ${a.htf}</div>
+        <div class="card-time">${a.session} · ${ago(a.timestamp)}</div>
+      </div>
+    </div>
+    <div class="card-chain">
+      <div class="chain-lbl">SETUP CONFIRMATION CHAIN</div>
+      ${chainHTML(a.sweep,true,a.fvgSize,true,a.type,ac)}
+    </div>
+    <div class="plvl">
+      <div class="pb" style="background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.2)">
+        <div class="pb-lbl">ENTRY</div>
+        <div class="pb-val" style="color:var(--yellow)">${a.entry.toFixed(2)}</div>
+      </div>
+      <div class="pb" style="background:rgba(255,77,109,.08);border:1px solid rgba(255,77,109,.2)">
+        <div class="pb-lbl">STOP LOSS</div>
+        <div class="pb-val" style="color:var(--red)">${a.sl.toFixed(2)}</div>
+        <div class="pb-sub" style="color:rgba(255,77,109,.6)">${Math.abs(a.entry-a.sl).toFixed(1)} pips</div>
+      </div>
+      <div class="pb" style="background:rgba(0,255,157,.08);border:1px solid rgba(0,255,157,.2)">
+        <div class="pb-lbl">TAKE PROFIT</div>
+        <div class="pb-val" style="color:var(--green)">${a.tp.toFixed(2)}</div>
+        <div class="pb-sub" style="color:rgba(0,255,157,.6)">${Math.abs(a.entry-a.tp).toFixed(1)} pips</div>
+      </div>
+    </div>
+    <div class="cftr">
+      <span class="rr-lbl">RR</span>
+      <div class="rr-track"><div class="rr-fill" style="width:${Math.min(a.rr/5*100,100)}%;background:linear-gradient(90deg,${ac}50,${ac})"></div></div>
+      <span class="rr-val" style="color:${acV}">1:${a.rr}</span>
+      ${pnlChip}
+      <button class="btn-dis" onclick="dismiss(${a.id})">✕</button>
+    </div>
+  </div>`;
+}
+
+// ── RENDER ─────────────────────────────────────────────────────
+function renderAlerts() {
+  let list = alerts;
+  if (filter==="LONG")  list = alerts.filter(a=>a.type==="LONG");
+  if (filter==="SHORT") list = alerts.filter(a=>a.type==="SHORT");
+  if (filter==="LIVE")  list = alerts.filter(a=>a.status==="active");
+  const el = document.getElementById("alerts-list");
+  const em = document.getElementById("empty");
+  if (!list.length) { el.innerHTML=""; em.style.display="block"; return; }
+  em.style.display="none";
+  el.innerHTML = list.map(cardHTML).join("");
+}
+
+// ── FILTER ─────────────────────────────────────────────────────
+function setFilter(f) {
+  filter = f;
+  document.querySelectorAll(".flt-btn").forEach(b => {
+    const on = b.dataset.f === f;
+    const isS = b.dataset.f === "SHORT";
+    const c = isS ? "var(--red)" : "var(--green)";
+    b.style.background  = on ? (isS?"rgba(255,77,109,.14)":"rgba(0,255,157,.14)") : "transparent";
+    b.style.borderColor = on ? (isS?"var(--red)":"var(--green)") : "var(--border)";
+    b.style.color       = on ? c : "var(--muted)";
+  });
+  renderAlerts();
+}
+
+// ── MANUAL TYPE ────────────────────────────────────────────────
+function setMType(t) {
+  mType = t;
+  const bl = document.getElementById("mb-long");
+  const bs = document.getElementById("mb-short");
+  bl.style.background  = t==="LONG"  ? "rgba(0,255,157,.14)"  : "transparent";
+  bl.style.borderColor = t==="LONG"  ? "var(--green)" : "var(--border)";
+  bl.style.color       = t==="LONG"  ? "var(--green)" : "var(--muted)";
+  bs.style.background  = t==="SHORT" ? "rgba(255,77,109,.14)" : "transparent";
+  bs.style.borderColor = t==="SHORT" ? "var(--red)"   : "var(--border)";
+  bs.style.color       = t==="SHORT" ? "var(--red)"   : "var(--muted)";
+}
+
+// ── ADD MANUAL ALERT ───────────────────────────────────────────
+document.getElementById("btn-add").onclick = async () => {
+  const ep  = parseFloat(document.getElementById("m-entry").value) || gold.price || 2300;
+  const slv = parseFloat(document.getElementById("m-sl").value)    || (mType==="LONG" ? ep-8 : ep+8);
+  const tpv = parseFloat(document.getElementById("m-tp").value)    || (mType==="LONG" ? ep+20 : ep-20);
+  await fetch("/api/alerts",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({type:mType,entry:ep,sl:slv,tp:tpv,rr:2.5,
+      htf:`HTF ${mType==="LONG"?"BULL":"BEAR"}`,
+      sweep:mType==="LONG"?"SSL":"BSL",
+      fvgSize:parseInt(document.getElementById("fvg-pip").value)||24,
+      session:document.getElementById("t-ses").value,
+    })
+  });
+  ["m-entry","m-sl","m-tp"].forEach(id=>document.getElementById(id).value="");
+};
+// style add button
+const ab = document.getElementById("btn-add");
+ab.style.cssText="background:linear-gradient(135deg,rgba(129,140,248,.18),rgba(129,140,248,.06));border:1px solid rgba(129,140,248,.4);color:var(--blue)";
+
+async function dismiss(id) { await fetch(`/api/alerts/${id}`,{method:"DELETE"}); }
+document.getElementById("btn-clr").onclick = async () => { await fetch("/api/alerts",{method:"DELETE"}); };
+
+// ── TRACKER ────────────────────────────────────────────────────
+function renderTracker() {
+  const isL = tBias==="BULL";
+  const ac  = isL ? "#00ff9d" : "#ff4d6d";
+  const sw  = tStep>=1 ? (isL?"SSL":"BSL") : null;
+  const fp  = parseInt(document.getElementById("fvg-pip").value)||24;
+  document.getElementById("t-chain").innerHTML = chainHTML(
+    sw, tStep>=2?true:null, tStep>=3?fp:null,
+    tStep>=4?true:null, tStep>=4?(isL?"LONG":"SHORT"):null, ac);
+  const st = document.getElementById("t-status");
+  st.textContent  = STEP_TEXT[tStep];
+  st.style.color  = tStep===4?ac:"var(--muted)";
+  st.style.animation = tStep===4?"blink 1s ease infinite":"none";
+
+  const bb = document.getElementById("btn-bias");
+  bb.textContent    = isL?"▲ BULL BIAS":"▼ BEAR BIAS";
+  bb.style.background  = isL?"rgba(0,255,157,.14)":"rgba(255,77,109,.14)";
+  bb.style.borderColor = isL?"rgba(0,255,157,.4)":"rgba(255,77,109,.4)";
+  bb.style.color       = isL?"var(--green)":"var(--red)";
+
+  const adv = document.getElementById("btn-adv");
+  adv.textContent   = tStep>=4?"↺ RESET":"ADVANCE STEP →";
+  adv.style.boxShadow = tStep>=4?`0 0 20px ${ac}40`:"none";
+
+  document.getElementById("btn-rst").style.display = (tStep>0&&tStep<4)?"block":"none";
+}
+
+document.getElementById("btn-adv").onclick = async () => {
+  if (tStep>=4) { tStep=0; renderTracker(); return; }
+  tStep++;
+  renderTracker();
+  if (tStep===4) {
+    const isL = tBias==="BULL";
+    const ep  = gold.price||2300;
+    const d   = 7+Math.random()*5;
+    await fetch("/api/alerts",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        type:isL?"LONG":"SHORT",
+        entry:parseFloat(ep.toFixed(2)),
+        sl:parseFloat((isL?ep-d:ep+d).toFixed(2)),
+        tp:parseFloat((isL?ep+d*2.5:ep-d*2.5).toFixed(2)),
+        rr:2.5, htf:`HTF ${tBias}`,
+        sweep:isL?"SSL":"BSL",
+        fvgSize:parseInt(document.getElementById("fvg-pip").value)||24,
+        session:document.getElementById("t-ses").value,
+      })
+    });
+  }
+};
+document.getElementById("btn-rst").onclick  = () => { tStep=0; renderTracker(); };
+document.getElementById("btn-bias").onclick = () => { tBias=tBias==="BULL"?"BEAR":"BULL"; renderTracker(); };
+
+// ── HELPERS ────────────────────────────────────────────────────
+function ago(ts) {
+  const d=Math.floor((Date.now()-ts)/1000);
+  if(d<60) return `${d}s ago`;
+  if(d<3600) return `${Math.floor(d/60)}m ago`;
+  return `${Math.floor(d/3600)}h ago`;
+}
+
+// ── INIT ───────────────────────────────────────────────────────
+setMType("LONG");
+setFilter("ALL");
+renderTracker();
+connectWS();
+setInterval(renderAlerts, 60000);
+</script>
+</body>
+</html>
